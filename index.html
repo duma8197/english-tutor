@@ -3,253 +3,168 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>English Tutor v16 - Voice Fix</title>
+    <title>English Tutor v18 - Voice Fix</title>
     <script src="https://cdn.sheetjs.com/xlsx-0.19.3/package/dist/xlsx.full.min.js"></script>
     <style>
-        :root { 
-            --primary: #4a90e2; --bg: #121212; --card: #1e1e1e; 
-            --success: #27ae60; --warning: #f39c12; --danger: #e74c3c;
-            --text: #ffffff; 
-        }
+        :root { --primary: #4a90e2; --bg: #121212; --card: #1e1e1e; --success: #27ae60; --text: #ffffff; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        html, body { 
-            background: var(--bg); color: var(--text); margin: 0; padding: 0; 
-            width: 100%; height: 100%; font-family: sans-serif; overflow: hidden;
-        }
-        .app-container { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 15px; position: relative; }
+        body { background: var(--bg); color: var(--text); margin: 0; font-family: sans-serif; overflow: hidden; height: 100vh; }
+        .app-container { display: flex; flex-direction: column; height: 100%; padding: 15px; }
 
-        .header-section { background: var(--card); padding: 12px; border-radius: 15px; border: 1px solid #333; margin-bottom: 10px; }
-        .stats-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .header { background: var(--card); padding: 12px; border-radius: 15px; border: 1px solid #333; margin-bottom: 10px; }
+        .mic-box { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
         
-        /* MIC INDICATOR CLICCABILE */
-        .mic-indicator {
-            display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: bold;
-            padding: 5px 10px; border-radius: 20px; background: #2a2a2a; border: 1px solid #444;
-            cursor: pointer; transition: all 0.3s;
+        .mic-btn { 
+            padding: 10px 20px; border-radius: 20px; border: 2px solid #444; background: #2a2a2a;
+            color: white; font-weight: bold; font-size: 13px; cursor: pointer;
         }
-        .mic-indicator.active { border-color: var(--success); color: var(--success); }
-        .dot { width: 10px; height: 10px; border-radius: 50%; background: #444; transition: all 0.3s; }
-        .dot.active { background: var(--success); box-shadow: 0 0 10px var(--success); }
+        .mic-btn.on { border-color: var(--success); color: var(--success); background: #1b3d2a; }
 
-        .config-row { margin-bottom: 8px; }
-        .label-row { display: flex; justify-content: space-between; margin-bottom: 2px; }
-        label { font-size: 11px; color: #bbb; }
-        .val-badge { color: var(--primary); font-weight: bold; font-size: 11px; }
+        .config-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; }
+        input[type="range"] { width: 60%; }
 
-        input[type="range"] { width: 100%; height: 6px; background: #333; border-radius: 5px; -webkit-appearance: none; }
-        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: var(--primary); border-radius: 50%; border: 2px solid white; }
+        .display { flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        #word-display { font-size: 45px; font-weight: bold; margin-bottom: 10px; }
+        #status-msg { color: var(--primary); font-size: 16px; font-weight: bold; text-transform: uppercase; height: 24px; }
+        #heard-debug { color: #666; font-size: 12px; margin-top: 5px; font-style: italic; height: 15px; }
 
-        select { width: 100%; background: #2a2a2a; color: white; border: 1px solid #444; padding: 8px; border-radius: 8px; margin-top: 5px; }
-        .btn-small { background: #333; color: var(--primary); border: 1px solid var(--primary); padding: 6px 10px; border-radius: 8px; font-size: 10px; font-weight: bold; cursor: pointer; }
-
-        .display-section { flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-        #word-display { font-size: 40px; font-weight: bold; margin-bottom: 10px; line-height: 1.2; padding: 0 10px; }
-        #status-msg { color: var(--primary); font-size: 14px; font-weight: bold; text-transform: uppercase; margin-bottom: 5px; height: 20px;}
-
-        .known-button {
-            width: 100%; height: 12vh; background: var(--success); color: white; border: none;
-            border-radius: 20px; font-size: 26px; font-weight: 900; display: none;
-            box-shadow: 0 6px 0 #1e8449; margin-bottom: 90px;
+        .known-btn { 
+            width: 100%; height: 12vh; background: var(--success); color: white; border: none; 
+            border-radius: 20px; font-size: 28px; font-weight: 900; display: none; margin-bottom: 90px;
         }
-        .known-button:active { transform: translateY(4px); box-shadow: 0 2px 0 #1e8449; }
 
         .controls { position: absolute; bottom: 15px; left: 15px; right: 15px; display: flex; gap: 10px; }
-        .action-btn { flex: 1; padding: 20px; border-radius: 15px; border: none; font-size: 16px; font-weight: bold; color: white; text-transform: uppercase; }
+        .action-btn { flex: 1; padding: 20px; border-radius: 15px; border: none; font-size: 16px; font-weight: bold; color: white; }
         
-        #progress-bar { width: 0%; height: 4px; background: var(--success); position: absolute; top: 0; left: 0; transition: width 0.3s; z-index: 100; }
+        #progress-bar { width: 0%; height: 4px; background: var(--success); position: absolute; top: 0; left: 0; }
     </style>
 </head>
 <body>
 
 <div class="app-container">
     <div id="progress-bar"></div>
-    
-    <div class="header-section">
-        <div class="stats-top">
-            <!-- Clicca qui per attivare il microfono -->
-            <div class="mic-indicator" id="mic-toggle" onclick="toggleMicManual()">
-                <div id="mic-dot" class="dot"></div> <span id="mic-text">VOCE: OFF</span>
-            </div>
-            <div style="display:flex; gap:5px;">
-                <button class="btn-small" onclick="document.getElementById('excel-file').click()">📁 APRI</button>
-                <button class="btn-small" onclick="exportBackup()">💾 BACKUP</button>
-            </div>
+    <div class="header">
+        <div class="mic-box">
+            <button id="mic-toggle" class="mic-btn" onclick="toggleMic()">🎤 VOCE OFF</button>
+            <button style="background:none; border:1px solid #555; color:#aaa; padding:5px 10px; border-radius:8px; font-size:10px;" onclick="document.getElementById('file-in').click()">📁 EXCEL</button>
         </div>
+        <input type="file" id="file-in" style="display:none;" />
         
-        <input type="file" id="excel-file" accept=".xlsx, .xls, .csv" style="display:none;" />
-
         <div class="config-row">
-            <div class="label-row"><label>Parole sessione</label><span class="val-badge" id="val-size">20</span></div>
-            <input type="range" id="sessionSize" min="10" max="100" value="20" step="5" oninput="updateLabel('val-size', this.value)">
+            <span>Parole: <b id="v-size">20</b></span>
+            <input type="range" id="sessionSize" min="10" max="100" value="20" oninput="document.getElementById('v-size').innerText=this.value">
         </div>
-
         <div class="config-row">
-            <div class="label-row"><label>Ripetizioni parola</label><span class="val-badge" id="val-reps">3</span></div>
-            <input type="range" id="repeatCount" min="3" max="5" value="3" step="1" oninput="updateLabel('val-reps', this.value)">
+            <span>Attesa: <b id="v-wait">2.0s</b></span>
+            <input type="range" id="inputWait" min="0.5" max="4" value="2.0" step="0.5" oninput="document.getElementById('v-wait').innerText=this.value+'s'">
         </div>
-
-        <div class="config-row">
-            <div class="label-row"><label>Tempo risposta (sec)</label><span class="val-badge" id="val-wait">1.5</span></div>
-            <input type="range" id="inputWait" min="0" max="3" value="1.5" step="0.5" oninput="updateLabel('val-wait', this.value)">
-        </div>
-
-        <select id="voice-select"></select>
     </div>
 
-    <div class="display-section">
+    <div class="display">
         <div id="status-msg">PRONTO</div>
-        <div id="word-display">Carica file o Avvia</div>
-        <div style="font-size:12px; color:#666; margin-top:10px;">
-            Mazzo: <span id="cardsLeft">0</span> | Imparate: <b id="dbLearned" style="color:var(--success)">0</b>
-        </div>
+        <div id="heard-debug"></div>
+        <div id="word-display">Avvia sessione</div>
+        <div style="font-size:12px; color:#555;">Imparate: <b id="dbCount">0</b></div>
     </div>
 
-    <button id="btnKnown" class="known-button" onclick="excludeCurrent()">💡 LA SO!</button>
+    <button id="btnKnown" class="known-btn" onclick="excludeCurrent()">LA SO!</button>
 
     <div class="controls">
-        <button id="btnStart" class="action-btn" style="background:var(--primary)" onclick="startSession()">AVVIA SESSIONE</button>
-        <button id="btnPause" class="action-btn" style="background:var(--warning); display:none;" onclick="togglePause()">PAUSA</button>
-        <button id="btnStop" class="action-btn" style="background:#444; display:none;" onclick="stopSession()">FERMA</button>
+        <button id="btnStart" class="action-btn" style="background:var(--primary)" onclick="startSession()">AVVIA</button>
+        <button id="btnStop" class="action-btn" style="background:#444; display:none;" onclick="stopSession()">FINE</button>
     </div>
 </div>
 
 <script>
-    let mainDB = [];
-    let queue = [];
-    let initialLength = 0;
-    let active = false;
-    let isPaused = false;
-    let current = null;
-    let timer = null;
-    let voices = [];
+    let mainDB = [], queue = [], current = null, active = false, timer = null, voices = [];
     const synth = window.speechSynthesis;
 
-    // --- LOGICA RICONOSCIMENTO VOCALE ---
+    // --- FIX MICROFONO ---
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let micWanted = false;
+    let isSpeaking = false;
 
     if (SpeechRecognition) {
         recognition = new SpeechRecognition();
         recognition.lang = 'it-IT';
-        recognition.continuous = true;
-        recognition.interimResults = false;
+        recognition.continuous = true; 
+        recognition.interimResults = true; // Più veloce nel capire
 
         recognition.onstart = () => {
-            document.getElementById('mic-dot').classList.add('active');
-            document.getElementById('mic-toggle').classList.add('active');
-            document.getElementById('mic-text').innerText = "VOCE: ON";
+            document.getElementById('mic-toggle').innerText = "🎤 VOCE ON";
+            document.getElementById('mic-toggle').classList.add('on');
         };
 
         recognition.onend = () => {
-            // Se la sessione è attiva e l'utente vuole il mic, riavvialo subito
-            if (active && !isPaused && micWanted) {
-                try { recognition.start(); } catch(e) {}
+            // Riavvia solo se necessario e se non stiamo parlando (evita i bip continui)
+            if (active && micWanted && !isSpeaking) {
+                setTimeout(() => { try { recognition.start(); } catch(e) {} }, 300);
             } else {
-                document.getElementById('mic-dot').classList.remove('active');
-                document.getElementById('mic-toggle').classList.remove('active');
-                document.getElementById('mic-text').innerText = "VOCE: OFF";
-            }
-        };
-
-        recognition.onerror = (event) => {
-            console.error("Errore Mic:", event.error);
-            if (event.error === 'not-allowed') {
-                alert("Microfono bloccato. Assicurati di usare HTTPS o abilita i permessi nel browser cliccando sul lucchetto in alto a sinistra.");
-                micWanted = false;
+                document.getElementById('mic-toggle').innerText = "🎤 VOCE OFF";
+                document.getElementById('mic-toggle').classList.remove('on');
             }
         };
 
         recognition.onresult = (event) => {
-            const last = event.results.length - 1;
-            const text = event.results[last][0].transcript.toLowerCase();
-            console.log("Sentito:", text);
-            if (text.includes("la so") || text.includes("lo so") || text.includes("prossima")) {
-                if (active && !isPaused && current) excludeCurrent();
+            let interimTranscript = '';
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                interimTranscript += event.results[i][0].transcript;
+            }
+            const heard = interimTranscript.toLowerCase();
+            document.getElementById('heard-debug').innerText = "Ho sentito: " + heard;
+
+            if (heard.includes("la so") || heard.includes("lo so") || heard.includes("prossima") || heard.includes("salta")) {
+                if (active && current) excludeCurrent();
             }
         };
-    } else {
-        document.getElementById('mic-text').innerText = "VOCE NON SUPP.";
     }
 
-    function toggleMicManual() {
-        if (!recognition) return;
-        if (!micWanted) {
-            micWanted = true;
-            try { recognition.start(); } catch(e) { console.error(e); }
+    function toggleMic() {
+        if (!recognition) return alert("Browser non supportato");
+        micWanted = !micWanted;
+        if (micWanted) {
+            try { recognition.start(); } catch(e) {}
         } else {
-            micWanted = false;
             recognition.stop();
         }
     }
 
-    // --- LOGICA APP ---
-    function updateLabel(id, val) {
-        document.getElementById(id).innerText = val + (id === 'val-wait' ? 's' : '');
-    }
-
-    function loadVoices() {
-        voices = synth.getVoices();
-        const select = document.getElementById('voice-select');
-        select.innerHTML = '';
-        voices.forEach((v, i) => {
-            const opt = document.createElement('option');
-            opt.value = i;
-            opt.textContent = v.name + (v.lang.includes("GB") ? " 🇬🇧" : "");
-            if (v.lang.includes("GB") || v.lang.includes("en-GB")) opt.selected = true;
-            select.appendChild(opt);
-        });
-    }
-    if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
-
+    // --- LOGICA SESSIONE ---
     function startSession() {
         const pool = mainDB.filter(w => !w.learned);
-        if (pool.length === 0) return alert("Nessuna parola nuova disponibile!");
+        if (pool.length === 0) return alert("Nessuna parola nuova!");
         
-        let size = parseInt(document.getElementById('sessionSize').value);
-        let repeats = parseInt(document.getElementById('repeatCount').value);
+        queue = pool.sort(() => 0.5 - Math.random())
+                     .slice(0, parseInt(document.getElementById('sessionSize').value))
+                     .flatMap(w => [({...w}), ({...w}), ({...w})])
+                     .sort(() => 0.5 - Math.random());
         
-        const selected = pool.sort(() => 0.5 - Math.random()).slice(0, size);
-        queue = [];
-        selected.forEach(w => { for(let i=0; i<repeats; i++) queue.push({...w}); });
-        queue = queue.sort(() => 0.5 - Math.random());
-        initialLength = queue.length;
-
         active = true;
-        isPaused = false;
-        micWanted = true; // Prova ad attivare il microfono
-
-        if (recognition) {
-            try { recognition.start(); } catch(e) {}
-        }
-
         document.getElementById('btnStart').style.display = 'none';
         document.getElementById('btnStop').style.display = 'block';
-        document.getElementById('btnPause').style.display = 'block';
         document.getElementById('btnKnown').style.display = 'block';
         loop();
     }
 
     function loop() {
-        if (!active || isPaused) return;
-        if (queue.length === 0) { finish(); return; }
+        if (!active || queue.length === 0) { if(active) finish(); return; }
 
         current = queue.shift();
         updateUI();
         
         document.getElementById('word-display').innerText = current.it;
-        document.getElementById('word-display').style.color = "white";
         document.getElementById('status-msg').innerText = "Traduci...";
-
+        
+        // Parla Italiano
         speak(current.it, "it-IT", () => {
-            if (!active || isPaused) return;
             const wait = parseFloat(document.getElementById('inputWait').value) * 1000;
             timer = setTimeout(() => {
+                if (!active) return;
                 document.getElementById('word-display').innerText = current.en;
-                document.getElementById('word-display').style.color = "#4a90e2";
-                document.getElementById('status-msg').innerText = "In Inglese:";
+                document.getElementById('status-msg').innerText = "Traduzione:";
+                
                 speak(current.en, "en-GB", () => {
-                    if (!active || isPaused) return;
                     timer = setTimeout(loop, 1500);
                 });
             }, wait);
@@ -257,13 +172,19 @@
     }
 
     function speak(text, lang, onEnd) {
-        synth.cancel();
+        isSpeaking = true;
+        // Su mobile, a volte è meglio fermare il mic prima di parlare per evitare conflitti
+        if (recognition && micWanted) try { recognition.stop(); } catch(e) {}
+
         const ut = new SpeechSynthesisUtterance(text);
-        const idx = document.getElementById('voice-select').value;
-        if(voices[idx]) ut.voice = voices[idx];
         ut.lang = lang;
         ut.rate = 0.9;
-        ut.onend = onEnd;
+        ut.onend = () => {
+            isSpeaking = false;
+            // Dopo aver parlato, se l'utente vuole il mic, lo riaccendiamo
+            if (active && micWanted) try { recognition.start(); } catch(e) {}
+            onEnd();
+        };
         synth.speak(ut);
     }
 
@@ -272,39 +193,23 @@
         const idx = mainDB.findIndex(w => w.it === current.it);
         if (idx !== -1) mainDB[idx].learned = true;
         queue = queue.filter(w => w.it !== current.it);
-        
-        document.getElementById('status-msg').innerText = "✅ SALVATA!";
-        
+        document.getElementById('status-msg').innerText = "✅ SALVATA";
+        document.getElementById('heard-debug').innerText = ""; 
         save();
         clearTimeout(timer);
         synth.cancel();
-        if (!isPaused) setTimeout(loop, 600);
-    }
-
-    function togglePause() {
-        if (!isPaused) {
-            isPaused = true;
-            clearTimeout(timer); synth.cancel();
-            document.getElementById('btnPause').innerText = "RIPRENDI";
-            document.getElementById('status-msg').innerText = "PAUSA";
-        } else {
-            isPaused = false;
-            document.getElementById('btnPause').innerText = "PAUSA";
-            if (current) queue.unshift(current);
-            loop();
-        }
+        setTimeout(loop, 500);
     }
 
     function stopSession() {
-        active = false; isPaused = false; micWanted = false;
-        clearTimeout(timer); synth.cancel();
-        if(recognition) try { recognition.stop(); } catch(e) {}
-        
-        document.querySelectorAll('.action-btn').forEach(b => b.style.display = 'none');
+        active = false;
+        clearTimeout(timer);
+        synth.cancel();
+        if (recognition) recognition.stop();
         document.getElementById('btnStart').style.display = 'block';
+        document.getElementById('btnStop').style.display = 'none';
         document.getElementById('btnKnown').style.display = 'none';
         document.getElementById('word-display').innerText = "---";
-        document.getElementById('progress-bar').style.width = "0%";
         updateUI();
     }
 
@@ -314,415 +219,33 @@
         setTimeout(stopSession, 2000);
     }
 
-    document.getElementById('excel-file').addEventListener('change', function(e) {
+    // --- EXCEL & STORAGE ---
+    document.getElementById('file-in').addEventListener('change', function(e) {
         const reader = new FileReader();
         reader.onload = function(e) {
-            try {
-                const data = new Uint8Array(e.target.result);
-                const workbook = XLSX.read(data, {type: 'array'});
-                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {header: 1});
-                mainDB = rows.slice(1).filter(r => r[0] && r[1]).map(r => ({
-                    it: String(r[0]).trim(), en: String(r[1]).trim(), learned: (r[2] === "SI" || r[2] === true)
-                }));
-                save();
-                alert("File caricato!");
-            } catch(err) { alert("Errore lettura file."); }
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, {type: 'array'});
+            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {header: 1});
+            mainDB = rows.slice(1).filter(r => r[0] && r[1]).map(r => ({
+                it: String(r[0]).trim(), en: String(r[1]).trim(), learned: (r[2] === "SI" || r[2] === true)
+            }));
+            save();
+            alert("Caricato!");
         };
         reader.readAsArrayBuffer(e.target.files[0]);
     });
 
-    function save() {
-        localStorage.setItem('eng_tutor_v16', JSON.stringify(mainDB));
-        updateUI();
-    }
-
+    function save() { localStorage.setItem('eng_tutor_v18', JSON.stringify(mainDB)); updateUI(); }
     function updateUI() {
-        document.getElementById('cardsLeft').innerText = queue.length;
-        document.getElementById('dbLearned').innerText = mainDB.filter(w => w.learned).length;
-        if (active && initialLength > 0) {
-            const p = ((initialLength - queue.length) / initialLength) * 100;
-            document.getElementById('progress-bar').style.width = p + "%";
-        }
-    }
-
-    function exportBackup() {
-        const data = mainDB.map(w => [w.it, w.en, w.learned ? "SI" : "NO"]);
-        data.unshift(["Italiano", "Inglese", "Imparata"]);
-        const ws = XLSX.utils.aoa_to_sheet(data);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Dati");
-        XLSX.writeFile(wb, "Backup_Tutor_v16.xlsx");
+        document.getElementById('dbCount').innerText = mainDB.filter(w => w.learned).length;
     }
 
     window.onload = () => {
-        const s = localStorage.getItem('eng_tutor_v16');
+        const s = localStorage.getItem('eng_tutor_v18');
         if (s) mainDB = JSON.parse(s);
         updateUI();
-        setTimeout(loadVoices, 500);
-    };
-</script>
-</body>
-</html><!DOCTYPE html>
-<html lang="it">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>English Tutor v16 - Voice Fix</title>
-    <script src="https://cdn.sheetjs.com/xlsx-0.19.3/package/dist/xlsx.full.min.js"></script>
-    <style>
-        :root { 
-            --primary: #4a90e2; --bg: #121212; --card: #1e1e1e; 
-            --success: #27ae60; --warning: #f39c12; --danger: #e74c3c;
-            --text: #ffffff; 
-        }
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        html, body { 
-            background: var(--bg); color: var(--text); margin: 0; padding: 0; 
-            width: 100%; height: 100%; font-family: sans-serif; overflow: hidden;
-        }
-        .app-container { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 15px; position: relative; }
-
-        .header-section { background: var(--card); padding: 12px; border-radius: 15px; border: 1px solid #333; margin-bottom: 10px; }
-        .stats-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        
-        /* MIC INDICATOR CLICCABILE */
-        .mic-indicator {
-            display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: bold;
-            padding: 5px 10px; border-radius: 20px; background: #2a2a2a; border: 1px solid #444;
-            cursor: pointer; transition: all 0.3s;
-        }
-        .mic-indicator.active { border-color: var(--success); color: var(--success); }
-        .dot { width: 10px; height: 10px; border-radius: 50%; background: #444; transition: all 0.3s; }
-        .dot.active { background: var(--success); box-shadow: 0 0 10px var(--success); }
-
-        .config-row { margin-bottom: 8px; }
-        .label-row { display: flex; justify-content: space-between; margin-bottom: 2px; }
-        label { font-size: 11px; color: #bbb; }
-        .val-badge { color: var(--primary); font-weight: bold; font-size: 11px; }
-
-        input[type="range"] { width: 100%; height: 6px; background: #333; border-radius: 5px; -webkit-appearance: none; }
-        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: var(--primary); border-radius: 50%; border: 2px solid white; }
-
-        select { width: 100%; background: #2a2a2a; color: white; border: 1px solid #444; padding: 8px; border-radius: 8px; margin-top: 5px; }
-        .btn-small { background: #333; color: var(--primary); border: 1px solid var(--primary); padding: 6px 10px; border-radius: 8px; font-size: 10px; font-weight: bold; cursor: pointer; }
-
-        .display-section { flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-        #word-display { font-size: 40px; font-weight: bold; margin-bottom: 10px; line-height: 1.2; padding: 0 10px; }
-        #status-msg { color: var(--primary); font-size: 14px; font-weight: bold; text-transform: uppercase; margin-bottom: 5px; height: 20px;}
-
-        .known-button {
-            width: 100%; height: 12vh; background: var(--success); color: white; border: none;
-            border-radius: 20px; font-size: 26px; font-weight: 900; display: none;
-            box-shadow: 0 6px 0 #1e8449; margin-bottom: 90px;
-        }
-        .known-button:active { transform: translateY(4px); box-shadow: 0 2px 0 #1e8449; }
-
-        .controls { position: absolute; bottom: 15px; left: 15px; right: 15px; display: flex; gap: 10px; }
-        .action-btn { flex: 1; padding: 20px; border-radius: 15px; border: none; font-size: 16px; font-weight: bold; color: white; text-transform: uppercase; }
-        
-        #progress-bar { width: 0%; height: 4px; background: var(--success); position: absolute; top: 0; left: 0; transition: width 0.3s; z-index: 100; }
-    </style>
-</head>
-<body>
-
-<div class="app-container">
-    <div id="progress-bar"></div>
-    
-    <div class="header-section">
-        <div class="stats-top">
-            <!-- Clicca qui per attivare il microfono -->
-            <div class="mic-indicator" id="mic-toggle" onclick="toggleMicManual()">
-                <div id="mic-dot" class="dot"></div> <span id="mic-text">VOCE: OFF</span>
-            </div>
-            <div style="display:flex; gap:5px;">
-                <button class="btn-small" onclick="document.getElementById('excel-file').click()">📁 APRI</button>
-                <button class="btn-small" onclick="exportBackup()">💾 BACKUP</button>
-            </div>
-        </div>
-        
-        <input type="file" id="excel-file" accept=".xlsx, .xls, .csv" style="display:none;" />
-
-        <div class="config-row">
-            <div class="label-row"><label>Parole sessione</label><span class="val-badge" id="val-size">20</span></div>
-            <input type="range" id="sessionSize" min="10" max="100" value="20" step="5" oninput="updateLabel('val-size', this.value)">
-        </div>
-
-        <div class="config-row">
-            <div class="label-row"><label>Ripetizioni parola</label><span class="val-badge" id="val-reps">3</span></div>
-            <input type="range" id="repeatCount" min="3" max="5" value="3" step="1" oninput="updateLabel('val-reps', this.value)">
-        </div>
-
-        <div class="config-row">
-            <div class="label-row"><label>Tempo risposta (sec)</label><span class="val-badge" id="val-wait">1.5</span></div>
-            <input type="range" id="inputWait" min="0" max="3" value="1.5" step="0.5" oninput="updateLabel('val-wait', this.value)">
-        </div>
-
-        <select id="voice-select"></select>
-    </div>
-
-    <div class="display-section">
-        <div id="status-msg">PRONTO</div>
-        <div id="word-display">Carica file o Avvia</div>
-        <div style="font-size:12px; color:#666; margin-top:10px;">
-            Mazzo: <span id="cardsLeft">0</span> | Imparate: <b id="dbLearned" style="color:var(--success)">0</b>
-        </div>
-    </div>
-
-    <button id="btnKnown" class="known-button" onclick="excludeCurrent()">💡 LA SO!</button>
-
-    <div class="controls">
-        <button id="btnStart" class="action-btn" style="background:var(--primary)" onclick="startSession()">AVVIA SESSIONE</button>
-        <button id="btnPause" class="action-btn" style="background:var(--warning); display:none;" onclick="togglePause()">PAUSA</button>
-        <button id="btnStop" class="action-btn" style="background:#444; display:none;" onclick="stopSession()">FERMA</button>
-    </div>
-</div>
-
-<script>
-    let mainDB = [];
-    let queue = [];
-    let initialLength = 0;
-    let active = false;
-    let isPaused = false;
-    let current = null;
-    let timer = null;
-    let voices = [];
-    const synth = window.speechSynthesis;
-
-    // --- LOGICA RICONOSCIMENTO VOCALE ---
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    let micWanted = false;
-
-    if (SpeechRecognition) {
-        recognition = new SpeechRecognition();
-        recognition.lang = 'it-IT';
-        recognition.continuous = true;
-        recognition.interimResults = false;
-
-        recognition.onstart = () => {
-            document.getElementById('mic-dot').classList.add('active');
-            document.getElementById('mic-toggle').classList.add('active');
-            document.getElementById('mic-text').innerText = "VOCE: ON";
-        };
-
-        recognition.onend = () => {
-            // Se la sessione è attiva e l'utente vuole il mic, riavvialo subito
-            if (active && !isPaused && micWanted) {
-                try { recognition.start(); } catch(e) {}
-            } else {
-                document.getElementById('mic-dot').classList.remove('active');
-                document.getElementById('mic-toggle').classList.remove('active');
-                document.getElementById('mic-text').innerText = "VOCE: OFF";
-            }
-        };
-
-        recognition.onerror = (event) => {
-            console.error("Errore Mic:", event.error);
-            if (event.error === 'not-allowed') {
-                alert("Microfono bloccato. Assicurati di usare HTTPS o abilita i permessi nel browser cliccando sul lucchetto in alto a sinistra.");
-                micWanted = false;
-            }
-        };
-
-        recognition.onresult = (event) => {
-            const last = event.results.length - 1;
-            const text = event.results[last][0].transcript.toLowerCase();
-            console.log("Sentito:", text);
-            if (text.includes("la so") || text.includes("lo so") || text.includes("prossima")) {
-                if (active && !isPaused && current) excludeCurrent();
-            }
-        };
-    } else {
-        document.getElementById('mic-text').innerText = "VOCE NON SUPP.";
-    }
-
-    function toggleMicManual() {
-        if (!recognition) return;
-        if (!micWanted) {
-            micWanted = true;
-            try { recognition.start(); } catch(e) { console.error(e); }
-        } else {
-            micWanted = false;
-            recognition.stop();
-        }
-    }
-
-    // --- LOGICA APP ---
-    function updateLabel(id, val) {
-        document.getElementById(id).innerText = val + (id === 'val-wait' ? 's' : '');
-    }
-
-    function loadVoices() {
-        voices = synth.getVoices();
-        const select = document.getElementById('voice-select');
-        select.innerHTML = '';
-        voices.forEach((v, i) => {
-            const opt = document.createElement('option');
-            opt.value = i;
-            opt.textContent = v.name + (v.lang.includes("GB") ? " 🇬🇧" : "");
-            if (v.lang.includes("GB") || v.lang.includes("en-GB")) opt.selected = true;
-            select.appendChild(opt);
-        });
-    }
-    if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
-
-    function startSession() {
-        const pool = mainDB.filter(w => !w.learned);
-        if (pool.length === 0) return alert("Nessuna parola nuova disponibile!");
-        
-        let size = parseInt(document.getElementById('sessionSize').value);
-        let repeats = parseInt(document.getElementById('repeatCount').value);
-        
-        const selected = pool.sort(() => 0.5 - Math.random()).slice(0, size);
-        queue = [];
-        selected.forEach(w => { for(let i=0; i<repeats; i++) queue.push({...w}); });
-        queue = queue.sort(() => 0.5 - Math.random());
-        initialLength = queue.length;
-
-        active = true;
-        isPaused = false;
-        micWanted = true; // Prova ad attivare il microfono
-
-        if (recognition) {
-            try { recognition.start(); } catch(e) {}
-        }
-
-        document.getElementById('btnStart').style.display = 'none';
-        document.getElementById('btnStop').style.display = 'block';
-        document.getElementById('btnPause').style.display = 'block';
-        document.getElementById('btnKnown').style.display = 'block';
-        loop();
-    }
-
-    function loop() {
-        if (!active || isPaused) return;
-        if (queue.length === 0) { finish(); return; }
-
-        current = queue.shift();
-        updateUI();
-        
-        document.getElementById('word-display').innerText = current.it;
-        document.getElementById('word-display').style.color = "white";
-        document.getElementById('status-msg').innerText = "Traduci...";
-
-        speak(current.it, "it-IT", () => {
-            if (!active || isPaused) return;
-            const wait = parseFloat(document.getElementById('inputWait').value) * 1000;
-            timer = setTimeout(() => {
-                document.getElementById('word-display').innerText = current.en;
-                document.getElementById('word-display').style.color = "#4a90e2";
-                document.getElementById('status-msg').innerText = "In Inglese:";
-                speak(current.en, "en-GB", () => {
-                    if (!active || isPaused) return;
-                    timer = setTimeout(loop, 1500);
-                });
-            }, wait);
-        });
-    }
-
-    function speak(text, lang, onEnd) {
-        synth.cancel();
-        const ut = new SpeechSynthesisUtterance(text);
-        const idx = document.getElementById('voice-select').value;
-        if(voices[idx]) ut.voice = voices[idx];
-        ut.lang = lang;
-        ut.rate = 0.9;
-        ut.onend = onEnd;
-        synth.speak(ut);
-    }
-
-    function excludeCurrent() {
-        if (!current) return;
-        const idx = mainDB.findIndex(w => w.it === current.it);
-        if (idx !== -1) mainDB[idx].learned = true;
-        queue = queue.filter(w => w.it !== current.it);
-        
-        document.getElementById('status-msg').innerText = "✅ SALVATA!";
-        
-        save();
-        clearTimeout(timer);
-        synth.cancel();
-        if (!isPaused) setTimeout(loop, 600);
-    }
-
-    function togglePause() {
-        if (!isPaused) {
-            isPaused = true;
-            clearTimeout(timer); synth.cancel();
-            document.getElementById('btnPause').innerText = "RIPRENDI";
-            document.getElementById('status-msg').innerText = "PAUSA";
-        } else {
-            isPaused = false;
-            document.getElementById('btnPause').innerText = "PAUSA";
-            if (current) queue.unshift(current);
-            loop();
-        }
-    }
-
-    function stopSession() {
-        active = false; isPaused = false; micWanted = false;
-        clearTimeout(timer); synth.cancel();
-        if(recognition) try { recognition.stop(); } catch(e) {}
-        
-        document.querySelectorAll('.action-btn').forEach(b => b.style.display = 'none');
-        document.getElementById('btnStart').style.display = 'block';
-        document.getElementById('btnKnown').style.display = 'none';
-        document.getElementById('word-display').innerText = "---";
-        document.getElementById('progress-bar').style.width = "0%";
-        updateUI();
-    }
-
-    function finish() {
-        active = false;
-        document.getElementById('word-display').innerText = "FINITO! 🎉";
-        setTimeout(stopSession, 2000);
-    }
-
-    document.getElementById('excel-file').addEventListener('change', function(e) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            try {
-                const data = new Uint8Array(e.target.result);
-                const workbook = XLSX.read(data, {type: 'array'});
-                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {header: 1});
-                mainDB = rows.slice(1).filter(r => r[0] && r[1]).map(r => ({
-                    it: String(r[0]).trim(), en: String(r[1]).trim(), learned: (r[2] === "SI" || r[2] === true)
-                }));
-                save();
-                alert("File caricato!");
-            } catch(err) { alert("Errore lettura file."); }
-        };
-        reader.readAsArrayBuffer(e.target.files[0]);
-    });
-
-    function save() {
-        localStorage.setItem('eng_tutor_v16', JSON.stringify(mainDB));
-        updateUI();
-    }
-
-    function updateUI() {
-        document.getElementById('cardsLeft').innerText = queue.length;
-        document.getElementById('dbLearned').innerText = mainDB.filter(w => w.learned).length;
-        if (active && initialLength > 0) {
-            const p = ((initialLength - queue.length) / initialLength) * 100;
-            document.getElementById('progress-bar').style.width = p + "%";
-        }
-    }
-
-    function exportBackup() {
-        const data = mainDB.map(w => [w.it, w.en, w.learned ? "SI" : "NO"]);
-        data.unshift(["Italiano", "Inglese", "Imparata"]);
-        const ws = XLSX.utils.aoa_to_sheet(data);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Dati");
-        XLSX.writeFile(wb, "Backup_Tutor_v16.xlsx");
-    }
-
-    window.onload = () => {
-        const s = localStorage.getItem('eng_tutor_v16');
-        if (s) mainDB = JSON.parse(s);
-        updateUI();
-        setTimeout(loadVoices, 500);
+        // Carica voci synth
+        setTimeout(() => voices = synth.getVoices(), 500);
     };
 </script>
 </body>
